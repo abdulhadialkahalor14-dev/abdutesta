@@ -5,152 +5,195 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sahinia ✨</title>
 <style>
-    * { box-sizing: border-box; }
-  body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #ffecd2, #fcb69f); margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; }
-  .box { background: white; width: 92%; max-width: 380px; padding: 30px 25px; border-radius: 20px; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.15); overflow: hidden; position: relative; }
-  h1 { margin: 0; font-size: 32px; }
-  p { color: #666; font-size: 14px; }
-  .steps { display: flex; justify-content: center; gap: 8px; margin: 15px 0; }
-  .dot { width: 30px; height: 6px; border-radius: 10px; background: #eee; transition: 0.4s; }
-  .dot.active { background: black; transform: scale(1.1); }
-  .step { display: none; animation: slideIn 0.5s ease forwards; }
-  .step.show { display: block; }
-  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
-  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
-  .shake { animation: shake 0.4s; }
-  input { width: 100%; padding: 14px; margin: 10px 0; border: 2px solid #eee; border-radius: 12px; font-size: 16px; outline: none; }
-  input:focus { border-color: black; }
-  .code-input { letter-spacing: 8px; text-align: center; font-size: 22px; font-weight: bold; }
-  button { width: 100%; padding: 14px; background: black; color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
-  button:active { transform: scale(0.97); }
-  button:disabled { background: #ccc; }
-  .back { background: none; color: #666; font-size: 13px; margin-top: 10px; }
-  #message { min-height: 20px; font-size: 14px; margin-top: 12px; font-weight: bold; }
-  .success { color: green !important; }
-  .error { color: red !important; }
-  .loader { width: 20px; height: 20px; border: 3px solid #fff; border-top-color: transparent; border-radius: 50%; display: inline-block; animation: spin 0.8s linear infinite; vertical-align: middle; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .check { font-size: 60px; animation: pop 0.6s ease; display: block; }
-  @keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.3); } 100% { transform: scale(1); } }
+  *{box-sizing:border-box}
+  body{font-family:Arial,sans-serif;background:#111;color:white;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;padding:20px}
+  .box{background:#1e1e1e;padding:30px;border-radius:20px;width:100%;max-width:360px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .steps{display:flex;gap:8px;margin-bottom:20px}
+  .step{flex:1;height:6px;background:#333;border-radius:10px;overflow:hidden}
+  .step span{display:block;height:100%;width:0%;background:#fff;transition:width .6s}
+  .step.active span{width:100%}
+  .page{display:none;animation:slide .45s ease}
+  .page.show{display:block}
+  @keyframes slide{from{opacity:0;transform:translateX(30px) scale(.98)}to{opacity:1;transform:translateX(0) scale(1)}}
+  h1{margin:5px 0} p{color:#aaa;font-size:14px}
+  input{width:100%;padding:14px;margin:12px 0;border:1px solid #333;background:#111;color:white;border-radius:12px;font-size:16px;text-align:center;letter-spacing:2px;outline:none}
+  input:focus{border-color:white}
+  button{width:100%;padding:14px;background:white;color:black;border:none;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;transition:.2s;margin-top:8px}
+  button:active{transform:scale(.96)}
+  button:disabled{opacity:.6}
+  .btn-google{background:white;color:black;display:flex;align-items:center;justify-content:center;gap:10px}
+  .btn-google img{width:20px;height:20px}
+  .divider{display:flex;align-items:center;gap:10px;color:#666;font-size:12px;margin:18px 0}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:#333}
+  #message{margin-top:15px;font-size:14px;min-height:20px}
+  .success{font-size:60px;animation:pop .6s ease}
+  @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+  .loader{width:22px;height:22px;border:3px solid #333;border-top:3px solid white;border-radius:50%;animation:spin .7s linear infinite;margin:10px auto;display:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
-<div class="box" id="box">
-  <h1>Sahinia ✨</h1>
-  <p>Bienvenue, vérifie ton email</p>
-
+<div class="box">
   <div class="steps">
-    <div class="dot active" id="dot1"></div>
-    <div class="dot" id="dot2"></div>
-    <div class="dot" id="dot3"></div>
+    <div class="step active" id="dot1"><span></span></div>
+    <div class="step" id="dot2"><span></span></div>
+    <div class="step" id="dot3"><span></span></div>
   </div>
 
   <!-- ETAPE 1 -->
-  <div class="step show" id="step1">
-    <p><b>Étape 1 :</b> Ton email</p>
+  <div class="page show" id="page1">
+    <h1>Sahinia ✨</h1>
+    <p>Connecte-toi pour continuer</p>
+
+    <button class="btn-google" onclick="loginGoogle()" id="btnGoogle">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G">
+      Continuer avec Google
+    </button>
+
+    <div class="divider">OU AVEC EMAIL</div>
+
     <input type="email" id="email" placeholder="ton@email.com">
-    <button id="btnSend" onclick="sendCode()">Envoyer le code →</button>
+    <button onclick="sendCode()" id="btnSend">Envoyer le code ➡️</button>
+    <div class="loader" id="loader"></div>
     <p id="message"></p>
   </div>
 
   <!-- ETAPE 2 -->
-  <div class="step" id="step2">
-    <p><b>Étape 2 :</b> Ton code reçu par email</p>
-    <input type="text" id="code" class="code-input" placeholder="• • • • • •" maxlength="6" inputmode="numeric">
+  <div class="page" id="page2">
+    <h1>📩 Vérifie tes emails</h1>
+    <p>Étape 2 : Mets le code à 6 chiffres</p>
+    <input type="text" id="code" placeholder="• • • • • •" maxlength="6" inputmode="numeric">
     <button onclick="checkCode()">Vérifier ✅</button>
-    <button class="back" onclick="goBack()">← Changer d'email</button>
     <p id="message2"></p>
+    <p style="cursor:pointer;text-decoration:underline" onclick="back()">⬅️ Changer l'email</p>
   </div>
 
   <!-- ETAPE 3 -->
-  <div class="step" id="step3">
-    <span class="check">🎉</span>
-    <h2>Bravo !</h2>
-    <p>Ton email est vérifié.</p>
-    <button onclick="location.reload()">Recommencer</button>
+  <div class="page" id="page3">
+    <div class="success">🎉</div>
+    <h1 id="welcomeName">Bienvenue !</h1>
+    <p id="welcomeEmail">Tu es connecté.</p>
+    <button onclick="logout()">Se déconnecter</button>
   </div>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAR-fgvILf5pg_lgvuVHcNj4Jhz_oI0Q6o",
+  authDomain: "crepes-c12b0.firebaseapp.com",
+  projectId: "crepes-c12b0",
+  storageBucket: "crepes-c12b0.firebasestorage.app",
+  messagingSenderId: "57266462780",
+  appId: "1:57266462780:web:14c3890fe9dd21ccda2339",
+  measurementId: "G-Y5WLLF6KJ8"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
 let realCode = "";
 
-// SON - petit bip
-function playSound(type) {
-  try {
+function playSound(type){
+  try{
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.connect(g); g.connect(ctx.destination);
-    if (type === 'success') { o.frequency.value = 880; }
-    else if (type === 'error') { o.frequency.value = 200; }
-    else { o.frequency.value = 600; }
-    o.start(); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
-    o.stop(ctx.currentTime + 0.3);
-  } catch(e) {}
+    if(type==='send') o.frequency.value=600;
+    if(type==='success') o.frequency.value=900;
+    if(type==='error') o.frequency.value=200;
+    o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.3); o.stop(ctx.currentTime+0.3);
+    if(type==='success'){ setTimeout(()=>{ const o2=ctx.createOscillator(); const g2=ctx.createGain(); o2.connect(g2); g2.connect(ctx.destination); o2.frequency.value=1200; o2.start(); g2.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.4); o2.stop(ctx.currentTime+0.4); },180); }
+  }catch(e){}
 }
 
-function showStep(n) {
-  document.querySelectorAll('.step').forEach(s => s.classList.remove('show'));
-  document.getElementById('step'+n).classList.add('show');
-  document.querySelectorAll('.dot').forEach((d,i) => d.classList.toggle('active', i < n));
+function showPage(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.getElementById('page'+n).classList.add('show');
+  document.getElementById('dot1').classList.toggle('active', n>=1);
+  document.getElementById('dot2').classList.toggle('active', n>=2);
+  document.getElementById('dot3').classList.toggle('active', n>=3);
 }
 
-function goBack() { showStep(1); }
-
-async function sendCode() {
-  const email = document.getElementById('email').value.trim();
-  const msg = document.getElementById('message');
-  const btn = document.getElementById('btnSend');
-  if (!email || !email.includes('@')) {
-    msg.textContent = 'Mets un vrai email ❌';
-    msg.className = 'error';
-    document.getElementById('box').classList.add('shake');
-    setTimeout(()=> document.getElementById('box').classList.remove('shake'), 400);
+window.loginGoogle = async function(){
+  document.getElementById('btnGoogle').textContent = 'Connexion Google...';
+  try{
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    playSound('success');
+    document.getElementById('welcomeName').textContent = 'Bienvenue ' + (user.displayName || '') + ' !';
+    document.getElementById('welcomeEmail').textContent = user.email;
+    showPage(3);
+  }catch(e){
+    alert('Erreur Google : ' + e.message);
     playSound('error');
-    return;
+    document.getElementById('btnGoogle').innerHTML = 'Continuer avec Google';
   }
-  btn.disabled = true;
-  btn.innerHTML = '<span class="loader"></span> Envoi...';
-  msg.textContent = '';
+};
 
-  try {
+window.logout = async function(){
+  await signOut(auth);
+  location.reload();
+};
+
+window.sendCode = async function(){
+  const email = document.getElementById('email').value.trim();
+  if(!email || !email.includes('@')){ alert('Mets un vrai email'); playSound('error'); return; }
+  document.getElementById('btnSend').disabled = true;
+  document.getElementById('btnSend').textContent = 'Envoi...';
+  document.getElementById('loader').style.display = 'block';
+  try{
     const res = await fetch('/api/send_code', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ email: email })
     });
     const data = await res.json();
-    if (data.success) {
+    if(data.success){
       realCode = data.code;
-      playSound('success');
-      showStep(2);
+      playSound('send');
+      showPage(2);
     } else {
-      msg.textContent = 'Erreur, réessaie ❌';
-      msg.className = 'error';
+      document.getElementById('message').textContent = 'Erreur, réessaie.';
       playSound('error');
     }
-  } catch(e) {
-    msg.textContent = 'Erreur connexion ❌';
+  }catch(e){
+    document.getElementById('message').textContent = 'Erreur connexion.';
     playSound('error');
   }
-  btn.disabled = false;
-  btn.textContent = 'Envoyer le code →';
-}
+  document.getElementById('btnSend').disabled = false;
+  document.getElementById('btnSend').textContent = 'Envoyer le code ➡️';
+  document.getElementById('loader').style.display = 'none';
+};
 
-function checkCode() {
+window.checkCode = function(){
   const code = document.getElementById('code').value.trim();
-  const msg = document.getElementById('message2');
-  if (code === realCode && code !== "") {
+  if(code === realCode && code !== ""){
     playSound('success');
-    showStep(3);
+    document.getElementById('welcomeName').textContent = 'Bienvenue !';
+    document.getElementById('welcomeEmail').textContent = document.getElementById('email').value;
+    showPage(3);
+    if(navigator.vibrate) navigator.vibrate([100,50,100]);
   } else {
-    msg.textContent = 'Mauvais code, réessaie ❌';
-    msg.className = 'error';
-    document.getElementById('box').classList.add('shake');
-    setTimeout(()=> document.getElementById('box').classList.remove('shake'), 400);
+    document.getElementById('message2').textContent = '❌ Mauvais code, réessaie.';
+    document.getElementById('message2').style.color = '#ff5a5a';
     playSound('error');
   }
-}
+};
+
+window.back = function(){ showPage(1); };
+
+onAuthStateChanged(auth, (user)=>{
+  if(user){
+    document.getElementById('welcomeName').textContent = 'Bienvenue ' + (user.displayName || '') + ' !';
+    document.getElementById('welcomeEmail').textContent = user.email;
+    showPage(3);
+  }
+});
 </script>
 </body>
 </html>
