@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sahinia ✨</title>
+<style>
+    * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #ffecd2, #fcb69f); margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; }
+  .box { background: white; width: 92%; max-width: 380px; padding: 30px 25px; border-radius: 20px; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.15); overflow: hidden; position: relative; }
+  h1 { margin: 0; font-size: 32px; }
+  p { color: #666; font-size: 14px; }
+  .steps { display: flex; justify-content: center; gap: 8px; margin: 15px 0; }
+  .dot { width: 30px; height: 6px; border-radius: 10px; background: #eee; transition: 0.4s; }
+  .dot.active { background: black; transform: scale(1.1); }
+  .step { display: none; animation: slideIn 0.5s ease forwards; }
+  .step.show { display: block; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .shake { animation: shake 0.4s; }
+  input { width: 100%; padding: 14px; margin: 10px 0; border: 2px solid #eee; border-radius: 12px; font-size: 16px; outline: none; }
+  input:focus { border-color: black; }
+  .code-input { letter-spacing: 8px; text-align: center; font-size: 22px; font-weight: bold; }
+  button { width: 100%; padding: 14px; background: black; color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+  button:active { transform: scale(0.97); }
+  button:disabled { background: #ccc; }
+  .back { background: none; color: #666; font-size: 13px; margin-top: 10px; }
+  #message { min-height: 20px; font-size: 14px; margin-top: 12px; font-weight: bold; }
+  .success { color: green !important; }
+  .error { color: red !important; }
+  .loader { width: 20px; height: 20px; border: 3px solid #fff; border-top-color: transparent; border-radius: 50%; display: inline-block; animation: spin 0.8s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .check { font-size: 60px; animation: pop 0.6s ease; display: block; }
+  @keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.3); } 100% { transform: scale(1); } }
+</style>
+</head>
+<body>
+<div class="box" id="box">
+  <h1>Sahinia ✨</h1>
+  <p>Bienvenue, vérifie ton email</p>
+
+  <div class="steps">
+    <div class="dot active" id="dot1"></div>
+    <div class="dot" id="dot2"></div>
+    <div class="dot" id="dot3"></div>
+  </div>
+
+  <!-- ETAPE 1 -->
+  <div class="step show" id="step1">
+    <p><b>Étape 1 :</b> Ton email</p>
+    <input type="email" id="email" placeholder="ton@email.com">
+    <button id="btnSend" onclick="sendCode()">Envoyer le code →</button>
+    <p id="message"></p>
+  </div>
+
+  <!-- ETAPE 2 -->
+  <div class="step" id="step2">
+    <p><b>Étape 2 :</b> Ton code reçu par email</p>
+    <input type="text" id="code" class="code-input" placeholder="• • • • • •" maxlength="6" inputmode="numeric">
+    <button onclick="checkCode()">Vérifier ✅</button>
+    <button class="back" onclick="goBack()">← Changer d'email</button>
+    <p id="message2"></p>
+  </div>
+
+  <!-- ETAPE 3 -->
+  <div class="step" id="step3">
+    <span class="check">🎉</span>
+    <h2>Bravo !</h2>
+    <p>Ton email est vérifié.</p>
+    <button onclick="location.reload()">Recommencer</button>
+  </div>
+</div>
+
+<script>
+let realCode = "";
+
+// SON - petit bip
+function playSound(type) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    if (type === 'success') { o.frequency.value = 880; }
+    else if (type === 'error') { o.frequency.value = 200; }
+    else { o.frequency.value = 600; }
+    o.start(); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    o.stop(ctx.currentTime + 0.3);
+  } catch(e) {}
+}
+
+function showStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('show'));
+  document.getElementById('step'+n).classList.add('show');
+  document.querySelectorAll('.dot').forEach((d,i) => d.classList.toggle('active', i < n));
+}
+
+function goBack() { showStep(1); }
+
+async function sendCode() {
+  const email = document.getElementById('email').value.trim();
+  const msg = document.getElementById('message');
+  const btn = document.getElementById('btnSend');
+  if (!email || !email.includes('@')) {
+    msg.textContent = 'Mets un vrai email ❌';
+    msg.className = 'error';
+    document.getElementById('box').classList.add('shake');
+    setTimeout(()=> document.getElementById('box').classList.remove('shake'), 400);
+    playSound('error');
+    return;
+  }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loader"></span> Envoi...';
+  msg.textContent = '';
+
+  try {
+    const res = await fetch('/api/send_code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email })
+    });
+    const data = await res.json();
+    if (data.success) {
+      realCode = data.code;
+      playSound('success');
+      showStep(2);
+    } else {
+      msg.textContent = 'Erreur, réessaie ❌';
+      msg.className = 'error';
+      playSound('error');
+    }
+  } catch(e) {
+    msg.textContent = 'Erreur connexion ❌';
+    playSound('error');
+  }
+  btn.disabled = false;
+  btn.textContent = 'Envoyer le code →';
+}
+
+function checkCode() {
+  const code = document.getElementById('code').value.trim();
+  const msg = document.getElementById('message2');
+  if (code === realCode && code !== "") {
+    playSound('success');
+    showStep(3);
+  } else {
+    msg.textContent = 'Mauvais code, réessaie ❌';
+    msg.className = 'error';
+    document.getElementById('box').classList.add('shake');
+    setTimeout(()=> document.getElementById('box').classList.remove('shake'), 400);
+    playSound('error');
+  }
+}
+</script>
+</body>
+</html>
