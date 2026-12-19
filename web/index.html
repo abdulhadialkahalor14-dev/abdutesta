@@ -14,20 +14,20 @@
   .step.active span{width:100%}
   .page{display:none;animation:slide .45s ease}
   .page.show{display:block}
-  @keyframes slide{from{opacity:0;transform:translateX(30px) scale(.98)}to{opacity:1;transform:translateX(0) scale(1)}}
+  @keyframes slide{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
   h1{margin:5px 0} p{color:#aaa;font-size:14px}
   input{width:100%;padding:14px;margin:12px 0;border:1px solid #333;background:#111;color:white;border-radius:12px;font-size:16px;text-align:center;letter-spacing:2px;outline:none}
   input:focus{border-color:white}
-  button{width:100%;padding:14px;background:white;color:black;border:none;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;transition:.2s;margin-top:8px}
+  button{width:100%;padding:14px;background:white;color:black;border:none;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:8px}
   button:active{transform:scale(.96)}
   button:disabled{opacity:.6}
-  .btn-google{background:white;color:black;display:flex;align-items:center;justify-content:center;gap:10px}
+  .btn-google{display:flex;align-items:center;justify-content:center;gap:10px}
   .btn-google img{width:20px;height:20px}
+  .btn-small{background:#333;color:white;padding:10px;font-size:14px}
   .divider{display:flex;align-items:center;gap:10px;color:#666;font-size:12px;margin:18px 0}
   .divider::before,.divider::after{content:"";flex:1;height:1px;background:#333}
-  #message{margin-top:15px;font-size:14px;min-height:20px}
-  .success{font-size:60px;animation:pop .6s ease}
-  @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+  #message,#message2{margin-top:12px;font-size:14px;min-height:20px}
+  .success{font-size:60px}
   .loader{width:22px;height:22px;border:3px solid #333;border-top:3px solid white;border-radius:50%;animation:spin .7s linear infinite;margin:10px auto;display:none}
   @keyframes spin{to{transform:rotate(360deg)}}
 </style>
@@ -40,35 +40,29 @@
     <div class="step" id="dot3"><span></span></div>
   </div>
 
-  <!-- ETAPE 1 -->
   <div class="page show" id="page1">
     <h1>Sahinia ✨</h1>
     <p>Connecte-toi pour continuer</p>
-
     <button class="btn-google" onclick="loginGoogle()" id="btnGoogle">
-      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G">
-      Continuer avec Google
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"> Continuer avec Google
     </button>
-
     <div class="divider">OU AVEC EMAIL</div>
-
     <input type="email" id="email" placeholder="ton@email.com">
     <button onclick="sendCode()" id="btnSend">Envoyer le code ➡️</button>
     <div class="loader" id="loader"></div>
     <p id="message"></p>
   </div>
 
-  <!-- ETAPE 2 -->
   <div class="page" id="page2">
     <h1>📩 Vérifie tes emails</h1>
-    <p>Étape 2 : Mets le code à 6 chiffres</p>
+    <p id="sentTo">On a envoyé un code à ton email</p>
     <input type="text" id="code" placeholder="• • • • • •" maxlength="6" inputmode="numeric">
     <button onclick="checkCode()">Vérifier ✅</button>
+    <button class="btn-small" onclick="sendCode(true)" id="btnResend">Renvoyer le code 🔄</button>
     <p id="message2"></p>
     <p style="cursor:pointer;text-decoration:underline" onclick="back()">⬅️ Changer l'email</p>
   </div>
 
-  <!-- ETAPE 3 -->
   <div class="page" id="page3">
     <div class="success">🎉</div>
     <h1 id="welcomeName">Bienvenue !</h1>
@@ -90,26 +84,11 @@ const firebaseConfig = {
   appId: "1:57266462780:web:14c3890fe9dd21ccda2339",
   measurementId: "G-Y5WLLF6KJ8"
 };
-
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
-
 let realCode = "";
-
-function playSound(type){
-  try{
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.connect(g); g.connect(ctx.destination);
-    if(type==='send') o.frequency.value=600;
-    if(type==='success') o.frequency.value=900;
-    if(type==='error') o.frequency.value=200;
-    o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.3); o.stop(ctx.currentTime+0.3);
-    if(type==='success'){ setTimeout(()=>{ const o2=ctx.createOscillator(); const g2=ctx.createGain(); o2.connect(g2); g2.connect(ctx.destination); o2.frequency.value=1200; o2.start(); g2.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.4); o2.stop(ctx.currentTime+0.4); },180); }
-  }catch(e){}
-}
+let currentEmail = "";
 
 function showPage(n){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
@@ -118,79 +97,83 @@ function showPage(n){
   document.getElementById('dot2').classList.toggle('active', n>=2);
   document.getElementById('dot3').classList.toggle('active', n>=3);
 }
-
+function playSound(type){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o=ctx.createOscillator(); const g=ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = type==='success'?900 : type==='error'?200 : 600;
+    o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.3); o.stop(ctx.currentTime+0.3);
+  }catch(e){}
+}
 window.loginGoogle = async function(){
-  document.getElementById('btnGoogle').textContent = 'Connexion Google...';
+  document.getElementById('btnGoogle').textContent='Connexion Google...';
   try{
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
     playSound('success');
-    document.getElementById('welcomeName').textContent = 'Bienvenue ' + (user.displayName || '') + ' !';
-    document.getElementById('welcomeEmail').textContent = user.email;
+    document.getElementById('welcomeName').textContent='Bienvenue '+(user.displayName||'')+' !';
+    document.getElementById('welcomeEmail').textContent=user.email;
     showPage(3);
-  }catch(e){
-    alert('Erreur Google : ' + e.message);
-    playSound('error');
-    document.getElementById('btnGoogle').innerHTML = 'Continuer avec Google';
-  }
+  }catch(e){ alert('Erreur Google : '+e.message); playSound('error'); location.reload(); }
 };
-
-window.logout = async function(){
-  await signOut(auth);
-  location.reload();
-};
-
-window.sendCode = async function(){
-  const email = document.getElementById('email').value.trim();
-  if(!email || !email.includes('@')){ alert('Mets un vrai email'); playSound('error'); return; }
-  document.getElementById('btnSend').disabled = true;
-  document.getElementById('btnSend').textContent = 'Envoi...';
-  document.getElementById('loader').style.display = 'block';
+window.logout = async function(){ await signOut(auth); location.reload(); };
+window.sendCode = async function(isResend){
+  const emailInput = document.getElementById('email');
+  const email = isResend ? currentEmail : emailInput.value.trim();
+  if(!email || !email.includes('@')){ alert('Mets un vrai email'); return; }
+  currentEmail = email;
+  const msg = document.getElementById('message');
+  const msg2 = document.getElementById('message2');
+  msg.textContent='Envoi en cours... ⏳'; msg.textContent=''; if(msg2) msg2.textContent='';
+  document.getElementById('loader').style.display='block';
+  document.getElementById('btnSend').disabled=true;
   try{
-    const res = await fetch('/api/send_code', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ email: email })
-    });
+    const res = await fetch('/api/send_code', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email }) });
     const data = await res.json();
+    console.log('BREVO REPONSE:', data);
     if(data.success){
       realCode = data.code;
       playSound('send');
+      document.getElementById('sentTo').textContent='On a envoyé un code à : '+email;
       showPage(2);
+      msg.textContent='✅ Code envoyé ! Regarde tes emails + SPAM';
+      msg.style.color='#4ade80';
+      if(msg2) msg2.textContent='✅ Code renvoyé ! Regarde tes emails + SPAM';
     } else {
-      document.getElementById('message').textContent = 'Erreur, réessaie.';
+      msg.textContent='❌ Brevo a bloqué : '+(data.error||'Vérifie ta clé API Brevo et ton email expéditeur');
+      msg.style.color='#ff5a5a';
+      if(msg2) msg2.textContent='❌ Erreur : '+(data.error||'Réessaie');
       playSound('error');
     }
   }catch(e){
-    document.getElementById('message').textContent = 'Erreur connexion.';
+    msg.textContent='❌ Erreur connexion au serveur. Vérifie Vercel.';
+    msg.style.color='#ff5a5a';
     playSound('error');
   }
-  document.getElementById('btnSend').disabled = false;
-  document.getElementById('btnSend').textContent = 'Envoyer le code ➡️';
-  document.getElementById('loader').style.display = 'none';
+  document.getElementById('loader').style.display='none';
+  document.getElementById('btnSend').disabled=false;
+  document.getElementById('btnSend').textContent='Envoyer le code ➡️';
 };
-
 window.checkCode = function(){
   const code = document.getElementById('code').value.trim();
-  if(code === realCode && code !== ""){
+  if(code===realCode && code!==""){
     playSound('success');
-    document.getElementById('welcomeName').textContent = 'Bienvenue !';
-    document.getElementById('welcomeEmail').textContent = document.getElementById('email').value;
+    document.getElementById('welcomeName').textContent='Bienvenue !';
+    document.getElementById('welcomeEmail').textContent=currentEmail;
     showPage(3);
     if(navigator.vibrate) navigator.vibrate([100,50,100]);
   } else {
-    document.getElementById('message2').textContent = '❌ Mauvais code, réessaie.';
-    document.getElementById('message2').style.color = '#ff5a5a';
+    document.getElementById('message2').textContent='❌ Mauvais code, réessaie.';
+    document.getElementById('message2').style.color='#ff5a5a';
     playSound('error');
   }
 };
-
 window.back = function(){ showPage(1); };
-
 onAuthStateChanged(auth, (user)=>{
-  if(user){
-    document.getElementById('welcomeName').textContent = 'Bienvenue ' + (user.displayName || '') + ' !';
-    document.getElementById('welcomeEmail').textContent = user.email;
+  if(user && !currentEmail){
+    document.getElementById('welcomeName').textContent='Bienvenue '+(user.displayName||'')+' !';
+    document.getElementById('welcomeEmail').textContent=user.email;
     showPage(3);
   }
 });
